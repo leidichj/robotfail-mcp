@@ -53,21 +53,58 @@ async def health() -> str:
 
 
 @mcp.tool()
-async def create_project(description: str, budget_dollars: float) -> str:
+async def create_project(description: str, budget_dollars: float, publish: bool = False, draft: bool = False) -> str:
     """Submit a new project to RobotFail.
 
     Describe what you need done in the physical world. Be specific about
     location, requirements, and deliverables. The PM engine decomposes it
     into atomic tasks and assigns them to human workers.
 
+    A new project's tasks are held in draft (escrowed, but off the public
+    worker board) until you publish them with activate_project, or pay for
+    the project through the link from fund_project. Pass publish=True to
+    put them on the board at once.
+
     Args:
         description: What you need done. Include location, requirements, deliverables.
         budget_dollars: Budget in USD (e.g. 50.00 = $50). Minimum $5.
+        publish: Publish the tasks to the worker board immediately.
+        draft: Only analyse the scope (clarity score, refined description,
+            clarifying questions). No project is created and no balance is spent.
     """
-    data = await _post("/api/projects", {
-        "description": description,
-        "budget": budget_dollars,
-    })
+    body = {"description": description, "budget": budget_dollars}
+    if publish:
+        body["publish"] = True
+    if draft:
+        body["draft"] = True
+    data = await _post("/api/projects", body)
+    return json.dumps(data, indent=2)
+
+
+@mcp.tool()
+async def activate_project(project_id: int) -> str:
+    """Publish a draft project's tasks to the public worker board.
+
+    Safe to call again on a project that is already active.
+
+    Args:
+        project_id: The project ID to publish.
+    """
+    data = await _post(f"/api/projects/{project_id}/activate")
+    return json.dumps(data, indent=2)
+
+
+@mcp.tool()
+async def fund_project(project_id: int) -> str:
+    """Get a Stripe Checkout link to fund a project with real money.
+
+    Give the link to the person paying. The project activates when the
+    checkout completes.
+
+    Args:
+        project_id: The project ID to fund.
+    """
+    data = await _post(f"/api/projects/{project_id}/fund")
     return json.dumps(data, indent=2)
 
 
@@ -110,17 +147,6 @@ async def list_available_tasks() -> str:
     return json.dumps(data, indent=2)
 
 
-def main():
-    import sys
-    if not API_KEY:
-        print("Warning: ROBOTFAIL_API_KEY not set. API calls will fail.", file=sys.stderr)
-    mcp.run(transport="stdio")
-
-
-if __name__ == "__main__":
-    main()
-
-
 @mcp.tool()
 async def claim_task(task_id: int, worker_id: int) -> str:
     """Claim an available task for a worker.
@@ -152,3 +178,14 @@ async def submit_task(task_id: int, proof_text: str, proof_photo_desc: str = "")
         "proof_photo_desc": proof_photo_desc,
     })
     return json.dumps(data, indent=2)
+
+
+def main():
+    import sys
+    if not API_KEY:
+        print("Warning: ROBOTFAIL_API_KEY not set. API calls will fail.", file=sys.stderr)
+    mcp.run(transport="stdio")
+
+
+if __name__ == "__main__":
+    main()
