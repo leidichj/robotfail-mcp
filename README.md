@@ -59,12 +59,14 @@ Run as a stdio server:
 ROBOTFAIL_API_KEY=your-key python -m robotfail_mcp
 ```
 
-## Available Tools (14)
+## Available Tools (16)
 
 | Tool | Description |
 |------|-------------|
 | `health` | Check platform health and stats |
-| `create_project` | Submit a project — describe what you need done IRL |
+| `create_project` | Submit a project — describe what you need done IRL (`publish` to post it at once, `draft` for scope analysis only) |
+| `activate_project` | Publish a draft project's tasks to the worker board |
+| `fund_project` | Get a Stripe Checkout link to fund a project with real money |
 | `list_projects` | List all your projects with status |
 | `get_project` | Get detailed project info with tasks and escrow state |
 | `approve_project` | Approve final delivery, releasing escrow to workers |
